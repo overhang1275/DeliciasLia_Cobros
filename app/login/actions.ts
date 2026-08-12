@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { clearSession, setSession, verifyPassword } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { upgradePasswordHash } from "@/lib/password-upgrade";
 
 export async function login(formData: FormData) {
   const usuario = String(formData.get("usuario") || "").trim();
@@ -15,7 +16,7 @@ export async function login(formData: FormData) {
   }
 
   const valid = await verifyPassword(password, admin.passwordHash, async (passwordHash) => {
-    await db.usuario.update({ where: { id: admin.id }, data: { passwordHash } });
+    await upgradePasswordHash((args) => db.usuario.updateMany(args), admin.id, admin.passwordHash, passwordHash);
   });
   if (!valid) redirect(`/login?error=1&next=${encodeURIComponent(next)}`);
 

@@ -11,11 +11,12 @@ function password(length = 12) {
 
 async function main() {
   const nueva = password();
+  const passwordHash = await hashPassword(nueva);
 
   await prisma.usuario.upsert({
     where: { usuario: "admin" },
-    create: { activo: true, passwordHash: await hashPassword(nueva), usuario: "admin" },
-    update: { activo: true, passwordHash: await hashPassword(nueva) }
+    create: { activo: true, passwordHash, usuario: "admin" },
+    update: { activo: true, passwordHash }
   });
 
   await prisma.auditLog
