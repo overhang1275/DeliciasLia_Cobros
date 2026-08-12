@@ -23,7 +23,6 @@ import {
   Pencil,
   Phone,
   Plus,
-  Printer,
   ReceiptText,
   Save,
   Search,
@@ -41,7 +40,6 @@ import {
   Wrench,
   X
 } from "lucide-react";
-import type { ReactNode } from "react";
 
 export {
   ArrowLeft,
@@ -68,7 +66,6 @@ export {
   Pencil,
   Phone,
   Plus,
-  Printer,
   ReceiptText,
   Save,
   Search,
@@ -86,7 +83,3 @@ export {
   Wrench,
   X
 };
-
-export function FieldIcon({ children }: { children: ReactNode }) {
-  return <span className="inline-flex align-[-2px] text-[var(--primary)]">{children}</span>;
-}
