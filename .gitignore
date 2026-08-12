@@ -1,4 +1,5 @@
 .next
+.worktrees/
 .codex
 node_modules
 .env
@@ -10,4 +11,3 @@ public/workbox-*.js
 opencode.json
 docs/*
 !docs/roadmap-notificaciones.md
-
