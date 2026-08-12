@@ -10,9 +10,14 @@ export async function login(formData: FormData) {
   const next = String(formData.get("next") || "/");
   const admin = await db.usuario.findUnique({ where: { usuario } });
 
-  if (!admin?.activo || !(await verifyPassword(password, admin.passwordHash))) {
+  if (!admin?.activo) {
     redirect(`/login?error=1&next=${encodeURIComponent(next)}`);
   }
+
+  const valid = await verifyPassword(password, admin.passwordHash, async (passwordHash) => {
+    await db.usuario.update({ where: { id: admin.id }, data: { passwordHash } });
+  });
+  if (!valid) redirect(`/login?error=1&next=${encodeURIComponent(next)}`);
 
   await setSession(admin.usuario);
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/");
