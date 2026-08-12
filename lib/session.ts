@@ -1,5 +1,6 @@
 export const SESSION_COOKIE = "delicias_lia_session";
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const PBKDF2_ITERATIONS = 600_000;
 
 function sessionSecret() {
   if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
@@ -20,18 +21,35 @@ async function digest(value: string) {
   return base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
 }
 
+async function pbkdf2(password: string, salt: string) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  return base64url(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: PBKDF2_ITERATIONS }, key, 256)));
+}
+
+function equalHash(left: string, right: string) {
+  let difference = left.length ^ right.length;
+  for (let index = 0; index < 43; index++) difference |= (left.charCodeAt(index) || 0) ^ (right.charCodeAt(index) || 0);
+  return difference === 0;
+}
+
 async function sign(value: string) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(sessionSecret()), { hash: "SHA-256", name: "HMAC" }, false, ["sign"]);
   return base64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value))));
 }
 
 export async function hashPassword(password: string, salt = crypto.randomUUID()) {
-  return `sha256$${salt}$${await digest(`${salt}:${password}`)}`;
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${salt}$${await pbkdf2(password, salt)}`;
 }
 
-export async function verifyPassword(password: string, passwordHash: string) {
-  const [, salt] = passwordHash.split("$");
-  return (await hashPassword(password, salt)) === passwordHash;
+export async function verifyPassword(password: string, passwordHash: string, onUpgrade?: (passwordHash: string) => Promise<unknown>) {
+  const parts = passwordHash.split("$");
+  if (parts.length === 4 && parts[0] === "pbkdf2" && parts[1] === String(PBKDF2_ITERATIONS) && parts[2] && /^[A-Za-z0-9_-]{43}$/.test(parts[3])) {
+    return equalHash(await pbkdf2(password, parts[2]), parts[3]);
+  }
+  if (parts.length !== 3 || parts[0] !== "sha256" || !parts[1] || !/^[A-Za-z0-9_-]{43}$/.test(parts[2])) return false;
+  const valid = equalHash(await digest(`${parts[1]}:${password}`), parts[2]);
+  if (valid && onUpgrade) await onUpgrade(await hashPassword(password));
+  return valid;
 }
 
 export async function createSessionToken(usuario: string) {
