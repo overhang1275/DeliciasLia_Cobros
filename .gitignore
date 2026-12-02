@@ -1,6 +1,6 @@
 .next
 .worktrees/
-.codex
+.codex/
 node_modules
 .env
 *.sqlite
@@ -8,6 +8,14 @@ node_modules
 *.log
 public/sw.js
 public/workbox-*.js
-opencode.json
 docs/*
 !docs/roadmap-notificaciones.md
+
+# Herramientas y artefactos locales de IA
+.agents/
+.docs/
+.gemini/
+.opencode/
+graphify-out/
+repomix-output*.xml
+docs/superpowers/
